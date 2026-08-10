@@ -3,9 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Card Encryption - AES-128 ECB</title>
+    <title>PayU Card Encryption / Decryption - AES-128 ECB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <style>
+        :root {
+            --payu-primary: #008060;
+            --payu-primary-hover: #006b51;
+            --payu-heading: #007E6D;
+            --payu-header-start: #1a9a86;
+            --payu-header-end: #0a3d36;
+            --payu-bg: #F4FAF9;
+            --payu-surface: #ffffff;
+            --payu-text: #1a1a1a;
+            --payu-muted: #5f6b6a;
+            --payu-border: #d6e8e4;
+            --payu-input-bg: #F0F2F2;
+            --payu-shadow: 0 2px 12px rgba(0, 56, 48, 0.06);
+            --payu-radius: 12px;
+            --payu-focus: rgba(0, 128, 96, 0.15);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -13,109 +33,190 @@
         }
         
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--payu-bg);
+            color: var(--payu-text);
             min-height: 100vh;
+        }
+
+        /* ── Site header (matches Integration Lab screenshot) ── */
+        .site-header {
+            background: linear-gradient(135deg, var(--payu-header-start) 0%, var(--payu-header-end) 100%);
+            border-radius: 0 0 20px 20px;
+            padding: 20px 28px;
+            color: #fff;
+        }
+
+        .site-header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .site-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .site-logo {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            flex-shrink: 0;
+        }
+
+        .site-logo svg {
+            width: 22px;
+            height: 22px;
+            fill: #fff;
+        }
+
+        .site-brand h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.2;
+        }
+
+        .site-brand p {
+            font-size: 0.82rem;
+            color: rgba(255, 255, 255, 0.78);
+            margin-top: 2px;
+        }
+
+
+        /* ── Main content area ── */
+        .page-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 28px 24px 36px;
+        }
+
+        .page-title {
+            color: var(--payu-heading);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .page-subtitle {
+            color: var(--payu-muted);
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .main-panel {
+            background: var(--payu-surface);
+            border: 1px solid var(--payu-border);
+            border-radius: var(--payu-radius);
+            box-shadow: var(--payu-shadow);
+            padding: 28px;
+        }
+        
+        .cards-row {
+            display: flex;
+            gap: 24px;
+            align-items: stretch;
         }
         
         .card-container {
-            background: white;
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 500px;
-            transform: translateY(0);
-            transition: transform 0.3s ease;
+            flex: 1;
+            min-width: 0;
         }
         
-        .card-container:hover {
-            transform: translateY(-5px);
-        }
-        
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        
-        .header h1 {
-            color: #333;
-            font-size: 28px;
-            margin-bottom: 10px;
-        }
-        
-        .header p {
-            color: #666;
-            font-size: 14px;
+        .section-title {
+            color: var(--payu-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--payu-border);
         }
         
         .form-group {
-            margin-bottom: 25px;
+            margin-bottom: 18px;
         }
         
         .form-group label {
             display: block;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
             font-weight: 600;
-            color: #333;
-            font-size: 14px;
+            color: var(--payu-text);
+            font-size: 0.85rem;
         }
         
-        .form-group input {
+        .form-group input,
+        .form-group textarea {
             width: 100%;
-            padding: 15px;
-            border: 2px solid #e1e5e9;
-            border-radius: 10px;
-            font-size: 16px;
-            transition: all 0.3s ease;
-            background: #f8f9fa;
+            height: 42px;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #dde3e3;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            background: var(--payu-input-bg);
+            font-family: inherit;
+            color: var(--payu-text);
         }
         
-        .form-group input:focus {
+        .form-group textarea {
+            resize: none;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.2;
+        }
+
+        #encryptedInput {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85rem;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus {
             outline: none;
-            border-color: #667eea;
-            background: white;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            border-color: var(--payu-primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px var(--payu-focus);
         }
         
-        .form-group input.error {
-            border-color: #dc3545;
-            background: #fff5f5;
+        .form-group input.error,
+        .form-group textarea.error {
+            border-color: #dc2626;
+            background: #fef2f2;
         }
         
-        .encrypt-btn {
+        .action-btn {
             width: 100%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 15px;
+            color: #fff;
+            background: var(--payu-primary);
+            padding: 10px 16px;
             border: none;
-            border-radius: 10px;
-            font-size: 16px;
+            border-radius: 6px;
+            font-size: 0.88rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s ease;
-            margin-bottom: 20px;
+            transition: background 0.15s ease;
+            margin-bottom: 12px;
+            font-family: inherit;
         }
-        
-        .encrypt-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
-        }
-        
-        .encrypt-btn:active {
-            transform: translateY(0);
+
+        .action-btn:hover {
+            background: var(--payu-primary-hover);
         }
         
         .result-section {
-            background: #f8f9fa;
-            border-radius: 15px;
-            padding: 20px;
-            margin-top: 20px;
-            border-left: 5px solid #28a745;
+            background: #f7fafa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 14px;
+            border: 1px solid var(--payu-border);
+            border-left: 3px solid var(--payu-primary);
             display: none;
         }
         
@@ -125,53 +226,60 @@
         }
         
         @keyframes slideIn {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
         
         .result-section h3 {
-            color: #28a745;
-            margin-bottom: 15px;
-            font-size: 18px;
+            color: var(--payu-heading);
+            margin-bottom: 12px;
+            font-size: 0.92rem;
+            font-weight: 700;
         }
         
         .result-item {
-            margin-bottom: 15px;
+            margin-bottom: 12px;
+        }
+        
+        .result-item:last-child {
+            margin-bottom: 0;
         }
         
         .result-item label {
             display: block;
             font-weight: 600;
-            color: #333;
-            margin-bottom: 5px;
-            font-size: 12px;
+            color: var(--payu-muted);
+            margin-bottom: 4px;
+            font-size: 0.72rem;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.04em;
         }
         
         .result-value {
-            background: white;
-            padding: 12px;
-            border-radius: 8px;
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
+            background: #fff;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.82rem;
             word-break: break-all;
-            border: 1px solid #e1e5e9;
-            color: #333;
+            border: 1px solid var(--payu-border);
+            color: var(--payu-text);
         }
         
-        .result-value.encrypted {
-            background: #e8f5e8;
-            color: #155724;
-            font-weight: bold;
+        .result-value.encrypted,
+        .result-value.decrypted {
+            background: #edf7f4;
+            color: #0a5d4d;
+            font-weight: 600;
         }
         
         .error-section {
-            background: #f8d7da;
-            border-radius: 15px;
-            padding: 20px;
-            margin-top: 20px;
-            border-left: 5px solid #dc3545;
+            background: #fef2f2;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 14px;
+            border: 1px solid #fecaca;
+            border-left: 3px solid #dc2626;
             display: none;
         }
         
@@ -181,177 +289,358 @@
         }
         
         .error-section h3 {
-            color: #721c24;
-            margin-bottom: 10px;
+            color: #991b1b;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
         }
         
         .error-section p {
-            color: #721c24;
+            color: #991b1b;
             margin: 0;
+            font-size: 0.85rem;
         }
         
         .info-section {
-            background: #e7f3ff;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 25px;
-            font-size: 13px;
-            color: #0c5460;
+            background: #edf7f4;
+            border: 1px solid var(--payu-border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 18px;
+            font-size: 0.8rem;
+            color: var(--payu-muted);
+            line-height: 1.5;
+        }
+
+        .info-section strong {
+            color: var(--payu-heading);
         }
         
         .copy-btn {
-            background: #6c757d;
-            color: white;
+            background: var(--payu-primary);
+            color: #fff;
             border: none;
-            padding: 5px 10px;
-            border-radius: 5px;
-            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
             cursor: pointer;
-            margin-left: 10px;
-            transition: background 0.3s ease;
+            margin-left: 8px;
+            transition: background 0.15s ease;
+            font-family: inherit;
         }
         
         .copy-btn:hover {
-            background: #5a6268;
+            background: var(--payu-primary-hover);
         }
         
         .footer {
-            text-align: center;
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #e1e5e9;
-            color: #666;
-            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--payu-border);
+            color: var(--payu-muted);
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .footer a {
+            color: var(--payu-heading);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
         }
         
-        @media (max-width: 480px) {
-            .card-container {
-                padding: 30px 20px;
+        @media (max-width: 900px) {
+            .cards-row {
+                flex-direction: column;
             }
-            
-            .header h1 {
-                font-size: 24px;
+        }
+        
+        @media (max-width: 600px) {
+            .site-header {
+                padding: 16px 18px;
+                border-radius: 0 0 14px 14px;
+            }
+
+            .page-wrapper {
+                padding: 20px 16px 28px;
+            }
+
+            .main-panel {
+                padding: 20px 16px;
+            }
+
+            .site-brand h1 {
+                font-size: 1.1rem;
             }
         }
     </style>
 </head>
 <body>
-    <div class="card-container">
-        <div class="header">
-            <h1>🔐 Card Encryption</h1>
-            <p>AES-128 ECB Encryption with PKCS5 Padding</p>
-        </div>
-
-        <div class="info-section">
-            <strong>📋 Configuration:</strong> Mode: ECB | Padding: PKCS5 | Key Size: 128 bits | Output: Hex
-        </div>
-
-        <form onsubmit="return false;">
-            <div class="form-group">
-                <label for="cardNumber">💳 Card Number</label>
-                <input 
-                    type="text" 
-                    id="cardNumber" 
-                    placeholder="Enter card number (e.g., 5506900480000008)"
-                    autocomplete="off"
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="secretKey">🔑 Secret Key (16 characters)</label>
-                <input 
-                    type="text" 
-                    id="secretKey" 
-                    placeholder="Enter 16-character secret key"
-                    maxlength="16"
-                    autocomplete="off"
-                >
-            </div>
-
-            <button type="button" class="encrypt-btn" onclick="encryptCard()">
-                🔒 Encrypt Card Number
-            </button>
-        </form>
-
-        <div id="resultSection" class="result-section">
-            <h3>✅ Encryption Result</h3>
-            
-            <div class="result-item">
-                <label>Original Card Number</label>
-                <div id="originalCard" class="result-value"></div>
-            </div>
-            
-            <div class="result-item">
-                <label>Secret Key Used</label>
-                <div id="usedKey" class="result-value"></div>
-            </div>
-            
-            <div class="result-item">
-                <label>Encrypted Value (Hex)</label>
-                <div id="encryptedValue" class="result-value encrypted">
-                    <span id="encryptedText"></span>
-                    <button class="copy-btn" onclick="copyToClipboard('encryptedText')">📋 Copy</button>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-brand">
+                <div class="site-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>PayU Integration Lab</h1>
+                    <p>Test PayU integration flows with sample configuration and payloads.</p>
                 </div>
             </div>
         </div>
+    </header>
 
-        <div id="errorSection" class="error-section">
-            <h3>❌ Error</h3>
-            <p id="errorMessage"></p>
+    <div class="page-wrapper">
+        <h2 class="page-title">Card Encryption &amp; Decryption</h2>
+        <p class="page-subtitle">AES-128 ECB with PKCS5 padding for secure card data handling</p>
+
+        <div class="main-panel">
+        <div class="cards-row">
+        <!-- Encryption Section -->
+        <div class="card-container encrypt-card">
+            <h3 class="section-title">Encrypt Card Number</h3>
+
+            <div class="info-section">
+                <strong>Configuration:</strong> Mode ECB · Padding PKCS5 · Key 128 bits · Output Hex
+            </div>
+
+            <form onsubmit="return false;">
+                <div class="form-group">
+                    <label for="cardNumber">Card Number</label>
+                    <input 
+                        type="text" 
+                        id="cardNumber" 
+                        placeholder="Enter card number (e.g., 5506900480000008)"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="secretKey">Secret Key (16 characters)</label>
+                    <input 
+                        type="text" 
+                        id="secretKey" 
+                        placeholder="Enter 16-character secret key"
+                        maxlength="16"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <button type="button" class="action-btn" onclick="encryptCard()">
+                    Encrypt Card Number
+                </button>
+            </form>
+
+            <div id="resultSection" class="result-section">
+                <h3>Encryption Result</h3>
+                
+                <div class="result-item">
+                    <label>Original Card Number</label>
+                    <div id="originalCard" class="result-value"></div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Secret Key Used</label>
+                    <div id="usedKey" class="result-value"></div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Encrypted Value (Hex)</label>
+                    <div id="encryptedValue" class="result-value encrypted">
+                        <span id="encryptedText"></span>
+                        <button class="copy-btn" onclick="copyToClipboard('encryptedText', event)">Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="errorSection" class="error-section">
+                <h3>Error</h3>
+                <p id="errorMessage"></p>
+            </div>
         </div>
+
+        <!-- Decryption Section -->
+        <div class="card-container decrypt-card">
+            <h3 class="section-title">Decrypt Card Number</h3>
+
+            <div class="info-section">
+                <strong>Configuration:</strong> Mode ECB · Padding PKCS5 · Key 128 bits · Input Hex
+            </div>
+
+            <form onsubmit="return false;">
+                <div class="form-group">
+                    <label for="encryptedInput">Encrypted Value (Hex)</label>
+                    <input 
+                        type="text" 
+                        id="encryptedInput" 
+                        placeholder="Enter encrypted hex value (e.g., A1B2C3D4...)"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="decryptSecretKey">Secret Key (16 characters)</label>
+                    <input 
+                        type="text" 
+                        id="decryptSecretKey" 
+                        placeholder="Enter 16-character secret key"
+                        maxlength="16"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <button type="button" class="action-btn" onclick="decryptCard()">
+                    Decrypt Card Number
+                </button>
+            </form>
+
+            <div id="decryptResultSection" class="result-section">
+                <h3>Decryption Result</h3>
+                
+                <div class="result-item">
+                    <label>Encrypted Value (Hex)</label>
+                    <div id="inputEncrypted" class="result-value"></div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Secret Key Used</label>
+                    <div id="decryptUsedKey" class="result-value"></div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Decrypted Card Number</label>
+                    <div id="decryptedValue" class="result-value decrypted">
+                        <span id="decryptedText"></span>
+                        <button class="copy-btn" onclick="copyToClipboard('decryptedText', event)">Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="decryptErrorSection" class="error-section">
+                <h3>Error</h3>
+                <p id="decryptErrorMessage"></p>
+            </div>
+        </div>
+        </div>
+        </div>
+
+        <%-- JSP Server Integration --%>
+        <%
+            java.util.Date currentTime = new java.util.Date();
+            String serverStatus = "Active";
+        %>
         
         <div class="footer">
-            <span id="serverStatus">Client-Side Active</span> | <span id="currentTime"></span>
+            <span>Server: <%= serverStatus %> · <%= new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(currentTime) %></span>
+            <a href="https://docs.payu.in" target="_blank" rel="noopener noreferrer">docs.payu.in</a>
         </div>
     </div>
 
     <script>
         // =============================================================================
-        // AES-128 ECB ENCRYPTION IMPLEMENTATION
+        // AES-128 ECB ENCRYPTION / DECRYPTION IMPLEMENTATION
         // =============================================================================
         
         /**
          * Encrypt card number using AES-128 ECB
          */
         function encryptCard() {
-            // Hide previous results
-            hideResults();
+            hideResults('encrypt');
             
-            // Get input values
             const cardNumber = document.getElementById('cardNumber').value.trim();
             const secretKey = document.getElementById('secretKey').value.trim();
             
-            // Clear any error styling
-            clearErrors();
+            clearErrors('encrypt');
             
             try {
-                // Validation
                 if (!cardNumber) {
-                    showError('Please enter a card number');
+                    showError('Please enter a card number', 'encrypt');
                     document.getElementById('cardNumber').classList.add('error');
                     return;
                 }
                 
                 if (!secretKey) {
-                    showError('Please enter a secret key');
+                    showError('Please enter a secret key', 'encrypt');
                     document.getElementById('secretKey').classList.add('error');
                     return;
                 }
                 
                 if (secretKey.length !== 16) {
-                    showError('Secret key must be exactly 16 characters long');
+                    showError('Secret key must be exactly 16 characters long', 'encrypt');
                     document.getElementById('secretKey').classList.add('error');
                     return;
                 }
                 
-                // Perform encryption
                 const encrypted = performAESEncryption(cardNumber, secretKey);
-                
-                // Show results
-                showResult(cardNumber, secretKey, encrypted);
+                showEncryptResult(cardNumber, secretKey, encrypted);
                 
             } catch (error) {
-                showError('Encryption failed: ' + error.message);
+                showError('Encryption failed: ' + error.message, 'encrypt');
+            }
+        }
+        
+        /**
+         * Decrypt card number using AES-128 ECB
+         */
+        function decryptCard() {
+            hideResults('decrypt');
+            
+            const encryptedInput = document.getElementById('encryptedInput').value.trim();
+            const secretKey = document.getElementById('decryptSecretKey').value.trim();
+            
+            clearErrors('decrypt');
+            
+            try {
+                if (!encryptedInput) {
+                    showError('Please enter an encrypted hex value', 'decrypt');
+                    document.getElementById('encryptedInput').classList.add('error');
+                    return;
+                }
+                
+                if (!/^[0-9A-Fa-f]+$/.test(encryptedInput)) {
+                    showError('Encrypted value must be a valid hexadecimal string', 'decrypt');
+                    document.getElementById('encryptedInput').classList.add('error');
+                    return;
+                }
+                
+                if (encryptedInput.length % 2 !== 0) {
+                    showError('Encrypted hex value must have an even number of characters', 'decrypt');
+                    document.getElementById('encryptedInput').classList.add('error');
+                    return;
+                }
+                
+                if (!secretKey) {
+                    showError('Please enter a secret key', 'decrypt');
+                    document.getElementById('decryptSecretKey').classList.add('error');
+                    return;
+                }
+                
+                if (secretKey.length !== 16) {
+                    showError('Secret key must be exactly 16 characters long', 'decrypt');
+                    document.getElementById('decryptSecretKey').classList.add('error');
+                    return;
+                }
+                
+                const decrypted = performAESDecryption(encryptedInput, secretKey);
+                
+                if (!decrypted) {
+                    showError('Decryption failed. Please verify the encrypted value and secret key.', 'decrypt');
+                    return;
+                }
+                
+                showDecryptResult(encryptedInput.toUpperCase(), secretKey, decrypted);
+                
+            } catch (error) {
+                showError('Decryption failed: ' + error.message, 'decrypt');
             }
         }
         
@@ -359,66 +648,108 @@
          * Perform AES-128 ECB encryption
          */
         function performAESEncryption(plainText, secretKey) {
-            // Convert key to WordArray
             const key = CryptoJS.enc.Utf8.parse(secretKey);
             
-            // Encrypt using AES ECB mode with PKCS7 padding
             const encrypted = CryptoJS.AES.encrypt(plainText, key, {
                 mode: CryptoJS.mode.ECB,
                 padding: CryptoJS.pad.Pkcs7
             });
             
-            // Return as uppercase hex
             return encrypted.ciphertext.toString(CryptoJS.enc.Hex).toUpperCase();
+        }
+        
+        /**
+         * Perform AES-128 ECB decryption
+         */
+        function performAESDecryption(encryptedHex, secretKey) {
+            const key = CryptoJS.enc.Utf8.parse(secretKey);
+            const ciphertext = CryptoJS.enc.Hex.parse(encryptedHex);
+            
+            const encrypted = CryptoJS.lib.CipherParams.create({
+                ciphertext: ciphertext
+            });
+            
+            const decrypted = CryptoJS.AES.decrypt(encrypted, key, {
+                mode: CryptoJS.mode.ECB,
+                padding: CryptoJS.pad.Pkcs7
+            });
+            
+            return decrypted.toString(CryptoJS.enc.Utf8);
         }
         
         /**
          * Show encryption result
          */
-        function showResult(cardNumber, secretKey, encryptedValue) {
+        function showEncryptResult(cardNumber, secretKey, encryptedValue) {
             document.getElementById('originalCard').textContent = cardNumber;
             document.getElementById('usedKey').textContent = secretKey;
             document.getElementById('encryptedText').textContent = encryptedValue;
-            
-            const resultSection = document.getElementById('resultSection');
-            resultSection.classList.add('show');
+            document.getElementById('resultSection').classList.add('show');
+        }
+        
+        /**
+         * Show decryption result
+         */
+        function showDecryptResult(encryptedValue, secretKey, decryptedValue) {
+            document.getElementById('inputEncrypted').textContent = encryptedValue;
+            document.getElementById('decryptUsedKey').textContent = secretKey;
+            document.getElementById('decryptedText').textContent = decryptedValue;
+            document.getElementById('decryptResultSection').classList.add('show');
         }
         
         /**
          * Show error message
          */
-        function showError(message) {
-            document.getElementById('errorMessage').textContent = message;
-            const errorSection = document.getElementById('errorSection');
-            errorSection.classList.add('show');
+        function showError(message, mode) {
+            if (mode === 'decrypt') {
+                document.getElementById('decryptErrorMessage').textContent = message;
+                document.getElementById('decryptErrorSection').classList.add('show');
+            } else {
+                document.getElementById('errorMessage').textContent = message;
+                document.getElementById('errorSection').classList.add('show');
+            }
         }
         
         /**
-         * Hide all results
+         * Hide results
          */
-        function hideResults() {
-            document.getElementById('resultSection').classList.remove('show');
-            document.getElementById('errorSection').classList.remove('show');
+        function hideResults(mode) {
+            if (mode === 'decrypt') {
+                document.getElementById('decryptResultSection').classList.remove('show');
+                document.getElementById('decryptErrorSection').classList.remove('show');
+            } else if (mode === 'encrypt') {
+                document.getElementById('resultSection').classList.remove('show');
+                document.getElementById('errorSection').classList.remove('show');
+            } else {
+                document.getElementById('resultSection').classList.remove('show');
+                document.getElementById('errorSection').classList.remove('show');
+                document.getElementById('decryptResultSection').classList.remove('show');
+                document.getElementById('decryptErrorSection').classList.remove('show');
+            }
         }
         
         /**
          * Clear error styling
          */
-        function clearErrors() {
-            document.getElementById('cardNumber').classList.remove('error');
-            document.getElementById('secretKey').classList.remove('error');
+        function clearErrors(mode) {
+            if (mode === 'decrypt') {
+                document.getElementById('encryptedInput').classList.remove('error');
+                document.getElementById('decryptSecretKey').classList.remove('error');
+            } else if (mode === 'encrypt') {
+                document.getElementById('cardNumber').classList.remove('error');
+                document.getElementById('secretKey').classList.remove('error');
+            }
         }
         
         /**
          * Copy text to clipboard
          */
-        function copyToClipboard(elementId) {
+        function copyToClipboard(elementId, evt) {
             const text = document.getElementById(elementId).textContent;
             navigator.clipboard.writeText(text).then(function() {
-                // Show brief feedback
-                const btn = event.target;
+                const btn = evt.target;
                 const originalText = btn.textContent;
-                btn.textContent = '✅ Copied!';
+                btn.textContent = 'Copied!';
                 setTimeout(() => {
                     btn.textContent = originalText;
                 }, 2000);
@@ -427,66 +758,65 @@
             });
         }
         
-        /**
-         * Update current time display
-         */
-        function updateTime() {
-            const now = new Date();
-            const timeString = now.getFullYear() + '-' + 
-                             String(now.getMonth() + 1).padStart(2, '0') + '-' + 
-                             String(now.getDate()).padStart(2, '0') + ' ' + 
-                             String(now.getHours()).padStart(2, '0') + ':' + 
-                             String(now.getMinutes()).padStart(2, '0') + ':' + 
-                             String(now.getSeconds()).padStart(2, '0');
-            document.getElementById('currentTime').textContent = timeString;
-        }
-        
         // =============================================================================
         // EVENT HANDLERS
         // =============================================================================
         
-        // Handle Enter key press
         document.addEventListener('keypress', function(event) {
-            if (event.key === 'Enter') {
+            if (event.key !== 'Enter') {
+                return;
+            }
+            
+            const activeId = document.activeElement ? document.activeElement.id : '';
+            if (['cardNumber', 'secretKey'].includes(activeId)) {
                 encryptCard();
+            } else if (['encryptedInput', 'decryptSecretKey'].includes(activeId)) {
+                decryptCard();
             }
         });
         
-        // Real-time validation for secret key length
         document.getElementById('secretKey').addEventListener('input', function() {
             const key = this.value;
             if (key.length > 0 && key.length !== 16) {
-                this.style.borderColor = '#ffc107';
+                this.style.borderColor = '#d97706';
             } else {
-                this.style.borderColor = '#e1e5e9';
+                this.style.borderColor = '';
             }
         });
         
-        // Auto-format card number (optional)
+        document.getElementById('decryptSecretKey').addEventListener('input', function() {
+            const key = this.value;
+            if (key.length > 0 && key.length !== 16) {
+                this.style.borderColor = '#d97706';
+            } else {
+                this.style.borderColor = '';
+            }
+        });
+        
         document.getElementById('cardNumber').addEventListener('input', function() {
-            let value = this.value.replace(/\D/g, ''); // Remove non-digits
+            let value = this.value.replace(/\D/g, '');
             if (value.length > 16) {
-                value = value.substring(0, 16); // Limit to 16 digits
+                value = value.substring(0, 16);
             }
             this.value = value;
         });
         
-        // Global function for external use
+        document.getElementById('encryptedInput').addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        });
+        
         window.encryptCardNumber = function(cardNumber, secretKey) {
             return performAESEncryption(cardNumber, secretKey);
         };
         
-        // Initialize page
+        window.decryptCardNumber = function(encryptedHex, secretKey) {
+            return performAESDecryption(encryptedHex, secretKey);
+        };
+        
         document.addEventListener('DOMContentLoaded', function() {
-            console.log('Card Encryption Page Loaded');
+            console.log('Card Encryption/Decryption Page Loaded');
             console.log('CryptoJS Available:', typeof CryptoJS !== 'undefined');
-            
-            // Focus on first input
             document.getElementById('cardNumber').focus();
-            
-            // Update time initially and then every second
-            updateTime();
-            setInterval(updateTime, 1000);
         });
     </script>
 </body>
